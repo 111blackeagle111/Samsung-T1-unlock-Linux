@@ -1,0 +1,33 @@
+name: Pull request checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Meson build and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config meson ninja-build libgtkmm-3.0-dev \
+            libgudev-1.0-dev libusb-1.0-0-dev libgtest-dev
+
+      - name: Build T1 Unlocker and test binaries
+        run: |
+          meson setup build --buildtype=release -Dtests=true
+          meson compile -C build
+
+      - name: Run unit tests without a physical SSD
+        run: meson test -C build --print-errorlogs --verbose
